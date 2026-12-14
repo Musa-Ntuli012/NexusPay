@@ -1,210 +1,89 @@
-# 💻 NexusPay Frontend — Secure International Payment Platform
+# NexusPay: Secure International Payment Platform
 
-# 👥 Members
+NexusPay is a full stack simulation of how a bank handles secure international payments. Customers create and track payments, staff verify them, and admins monitor everything. It was built as a final year team project for the INSY3D module at Varsity College Pretoria. No real money moves: the SWIFT step is simulated.
 
+## Team
 
-| Name               | Student Number                       |
-| ------------------- | ------------------------------------ |
-| **Musa Ntuli**      | ST1029336                            |
-| **Dean Gibson**     | ST10326084                           |
-| **Fortune Mabona**  | ST10187287                           |
-| **Matthew Pieterse**| ST10257002                           |
+Musa Ntuli (team lead), Dean Gibson, Fortune Mabona and Matthew Pieterse.
 
+<!-- Add a short "My contribution" section here after checking the commit history, listing only the parts you personally built. -->
 
-### 📘 About This Project
+<!-- Add two or three screenshots here: the login page, the new payment wizard and the staff queue. -->
 
-NexusPay Frontend is a **React + TypeScript web application** that connects to the secure NexusPay API to simulate international payment processing. It demonstrates strong **security**, **usability**, and **Task 2 compliance** by providing a realistic front-end banking experience.
+## How the project is organised
 
-It uses **Material UI**, **Redux Toolkit**, and **Vite** for a clean, fast, and modern interface.
+| Folder | What it is | Details |
+| --- | --- | --- |
+| `nexuspay/` | React and TypeScript frontend | [Frontend README](./nexuspay/README.md) |
+| `node-API/` | Node.js and TypeScript backend API | [API README](./node-API/README.md) |
 
----
+```
+Browser → nexuspay (React frontend) → HTTPS → node-API (Node.js backend) → MongoDB
+```
 
-## 🎯 Purpose
+## What it does
 
-This web app simulates how customers and staff members would interact with a secure payment system. The goal is to demonstrate:
+* Customers register, log in, create payment drafts, add beneficiaries and submit payments for verification.
+* Staff review pending payments and approve or reject them. Approved payments move to a simulated SWIFT submission.
+* Admins monitor all transactions and manage staff.
+* Every change is written to a hash chained audit log, so tampering is detectable.
+* Customers can download branded PDF receipts.
 
-* Proper frontend authentication (JWT, session persistence)
-* Multi-step payment creation and verification
-* Clear role separation (customer vs staff)
-* A polished, user-friendly interface for marking and testing
+```
+Draft → Pending Verification → Verified → Submitted to SWIFT (simulated) → Completed
+```
 
----
+## Security highlights
 
-## ✨ Main Features (Simplified)
+| Area | Implementation |
+| --- | --- |
+| Transport security | TLS 1.3 between the frontend and the API |
+| Passwords | Argon2id hashing |
+| Sensitive data | AES 256 GCM envelope encryption for beneficiary details |
+| Authentication | JWT access tokens (15 minutes) and refresh tokens (7 days) |
+| Access control | Role based: customer, staff and admin, enforced on the API and in the frontend routes |
+| Input protection | Zod validation and DOMPurify on the frontend, validation schemas and rate limiting on the API |
+| Audit trail | Hash chained log of every payment event |
 
-### 🔐 Secure Authentication
+## Tech stack
 
-| Feature                 | Description                                            |
-| ----------------------- | ------------------------------------------------------ |
-| **JWT Login**           | Login with email, account number, and password         |
-| **Session Persistence** | Keeps user logged in via localStorage                  |
-| **Protected Routes**    | Only accessible with valid tokens                      |
-| **Auto Logout**         | Logs out on token expiry or API failure                |
-| **Input Validation**    | Prevents XSS or malformed inputs using Zod + DOMPurify |
+| Layer | Tools |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, Material UI, Redux Toolkit, React Query, Zod, jsPDF |
+| Backend | Node.js, TypeScript, Prisma |
+| Database | MongoDB |
+| Security | TLS 1.3, Argon2id, AES 256 GCM, JWT |
+| Packaging | Docker (API) |
 
-### 💳 Payment Management
+## Quick start
 
-| Step                            | Description                                        |
-| ------------------------------- | -------------------------------------------------- |
-| 1️⃣ **Create Draft**            | Enter payment details (amount, currency, purpose)  |
-| 2️⃣ **Add Beneficiary**         | Select or add recipient details                    |
-| 3️⃣ **Submit for Verification** | Customer sends payment for staff approval          |
-| 4️⃣ **Staff Review**            | Approve or reject pending payments                 |
-| 5️⃣ **Completion**              | Payment marked as completed after SWIFT submission |
+Run the API first, then the frontend. Each README has the full steps and troubleshooting.
 
-### 👥 Role-Based Dashboards
+**1. Start the API** (see the [API README](./node-API/README.md) for details):
 
-* **Customers** can: create, track, and view payments.
-* **Staff** can: view pending, verified, and SWIFT-submitted payments.
-* **Admins** can: monitor all transactions.
+```bash
+cd node-API
+npm install
+cp env.example .env       # set your secrets and the MongoDB connection string
+npm run ssl:generate      # development certificates, see SETUP_SSL_DEV.md
+npx prisma generate
+npx prisma db push
+npm run db:seed           # creates the admin account
+npm run dev               # https://localhost:5118
+```
 
-### 🧾 PDF Receipts
-
-* Generates branded payment receipts.
-* Includes transaction details, dates, and security tags.
-* Ready for download or print.
-
----
-
-## ⚙️ Setup Instructions (Step-by-Step)
-
-### 🪜 Step 1 — Prerequisites
-
-* Node.js 18+ (LTS)
-* npm or yarn
-* NexusPay API running locally
-
-### 🪜 Step 2 — Installation
+**2. Start the frontend** (see the [Frontend README](./nexuspay/README.md) for details):
 
 ```bash
 cd nexuspay
 npm install
+cp .env.example .env      # point VITE_API_BASE_URL at the API
+npm run dev               # http://localhost:5173
 ```
 
-### 🪜 Step 3 — Configure Environment
+## Development test accounts
 
-```bash
-cp .env.example .env
-```
-
-Edit the `.env` file (HTTPS recommended; matches backend SSL setup in `node-API/SETUP_SSL_DEV.md`):
-
-```env
-# For HTTPS API (recommended for development)
-VITE_API_BASE_URL=https://localhost:5118/api/v1
-
-# For HTTP API (if not using SSL)
-VITE_API_BASE_URL=http://localhost:5118/api/v1
-
-VITE_MOCK_API=false
-```
-
-**📌 Note:** If using HTTPS (recommended), ensure you generated and trusted the dev SSL certs in the backend. Otherwise you will see `ERR_CERT_AUTHORITY_INVALID` until the CA is trusted.
-
-### 🪜 Step 4 — Run Development Server
-
-```bash
-npm run dev
-```
-
-Visit:
-
-```
-http://localhost:5173
-```
-
-### 🪜 Step 5 — Build for Production
-
-```bash
-npm run build
-npm run preview
-```
-
----
-
-## 🧭 Navigation Overview
-
-| Section          | Role     | Description                   |
-| ---------------- | -------- | ----------------------------- |
-| `/login`         | Customer | Login with credentials        |
-| `/register`      | Customer | Register new user             |
-| `/staff-login`   | Staff    | Staff login (no OTP)          |
-| `/admin-login`   | Admin    | Admin login (no OTP)          |
-| `/dashboard`     | All      | Role-based dashboards         |
-| `/payments`      | Customer | Payment history               |
-| `/payments/new`  | Customer | New payment wizard            |
-| `/staff`         | Staff    | Pending/verified/SWIFT queues |
-| `/admin`         | Admin    | Staff management dashboard    |
-| `/beneficiaries` | Customer | Manage saved recipients       |
-| `/profile`       | All      | Update personal info          |
-
----
-
-## 🧠 How It Works (Simplified Logic)
-
-### 1️⃣ Authentication Flow
-
-* Login → JWT created → Stored in localStorage.
-* On refresh → `AuthProvider` validates token via `/auth/me`.
-* Expired tokens → auto logout + redirect to login.
-
-### 2️⃣ Payment Flow
-
-```
-Draft → Pending → Verified → Submitted to SWIFT → Completed
-```
-
-Customers see progress visually; staff control verification.
-
-### 3️⃣ PDF Generation
-
-* jsPDF renders receipts with NexusPay branding.
-* Automatically includes timestamps and transaction IDs.
-
----
-
-## 🎨 Design Principles
-
-* **Material Design 3 (MUI)** — clean, professional interface.
-* **Responsive Layout** — adapts for desktop, tablet, and mobile.
-* **Light/Dark Mode** — theme stored in localStorage.
-* **Accessible Typography** — Inter font for clear readability.
-* **Visual Feedback** — Toasts, modals, and loading states for every action.
-
----
-
-## 📊 Tech Stack
-
-| Category             | Tools                                      |
-| -------------------- | ------------------------------------------ |
-| **Framework**        | React 19, TypeScript 5.8, Vite 7           |
-| **UI/UX**            | Material-UI v7, Framer Motion, Emotion CSS |
-| **State Management** | Redux Toolkit 2.9, React Query 5           |
-| **Routing**          | React Router v7                            |
-| **Validation**       | Zod + DOMPurify                            |
-| **PDF**              | jsPDF (client-side receipts)               |
-
----
-
-## 📂 Folder Structure (Simplified)
-
-```
-nexuspay/
-├── src/
-│   ├── app/              # App layout & routing
-│   ├── pages/            # Page components
-│   ├── components/       # Reusable UI elements
-│   ├── lib/              # API clients and utilities
-│   ├── store/            # Redux slices
-│   ├── theme.ts          # MUI theming
-│   ├── main.tsx          # Entry point
-│   └── App.tsx           # Root component
-└── public/               # Static assets
-```
-
----
-
-## 🧪 Test Users (from backend seed)
+These accounts come from the database seed and are for local testing only. Never reuse these passwords anywhere real.
 
 ```
 Customer: test@nexuspay.dev   / TestPass123!
@@ -212,45 +91,10 @@ Staff:    staff@nexuspay.dev  / StaffPass123!
 Admin:    admin@nexuspay.dev  / AdminPass123!
 ```
 
-Use these credentials to log in and explore the full app flow.
+## Known limitations
 
----
-
-## 🔒 Security Overview (for Markers)
-
-| Principle              | Implementation                   |
-| ---------------------- | -------------------------------- |
-| **Authentication**     | JWT tokens with refresh handling |
-| **Transport Security** | HTTPS via API TLS 1.3 connection |
-| **Data Validation**    | Client-side schema validation    |
-| **Input Protection**   | DOMPurify + MUI field controls   |
-| **Error Handling**     | Global error boundaries & toasts |
-| **Access Control**     | Role-based protected routes      |
-
----
-
-## 🚀 Deployment Options
-
-```bash
-# Build production-ready app
-npm run build
-
-# Serve locally
-npm run preview
-```
-
-Can be hosted on **Vercel**, **Netlify**, or any static host. Update `VITE_API_BASE_URL` to the live API endpoint.
-
----
-
-## 🧾 Summary for Markers
-
-This frontend:
-
-* Demonstrates **secure, role-based payment workflows**
-* Follows **Task 2 security and UX requirements**
-* Integrates cleanly with the NexusPay backend
-* Offers a clear, testable structure for marking
-
-All major security and usability features are present and functional.
-
+* This is a student project and a simulation. No real payments are processed.
+* Development uses self signed certificates.
+* The frontend keeps the JWT in localStorage for simplicity. A production system would use httpOnly cookies.
+* Staff and admin logins do not use one time passwords in this version.
+* It has not been through an independent security audit or penetration test.
